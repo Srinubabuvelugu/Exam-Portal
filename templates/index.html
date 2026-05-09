@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ExamPortal | Login & Register</title>
+  <link rel="stylesheet" href="/static/common/css/login.css" />
+</head>
+<body class="login-page">
+
+  <div class="login-wrapper">
+    <div class="login-card">
+
+      <!-- Header -->
+      <div class="login-header">
+        <div class="logo-icon">📋</div>
+        <h1>ExamPortal</h1>
+        <p class="header-sub">Your online examination platform</p>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="tab-switcher">
+        <button class="tab-btn active" onclick="switchTab('login')">Login</button>
+        <button class="tab-btn" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- Flash Messages (Jinja2) -->
+      {% if error %}
+      <div class="alert alert-error"><span>⚠</span> {{ error }}</div>
+      {% endif %}
+
+      {% if success %}
+      <div class="alert alert-success"><span>✔</span> {{ success }}</div>
+      {% endif %}
+
+      <!-- ===== LOGIN FORM ===== -->
+      <form
+        id="login-form"
+        action="/login"
+        method="POST"
+        class="auth-form active"
+      >
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input
+            type="text"
+            id="login-username"
+            name="username"
+            placeholder="Enter your username"
+            required
+            autocomplete="username"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="login-password"
+              name="password"
+              placeholder="Enter your password"
+              required
+              autocomplete="current-password"
+            />
+            <button
+              type="button"
+              class="toggle-password"
+              onclick="togglePassword('login-password', this)"
+            >👁</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">
+          Login
+        </button>
+
+        <p class="switch-hint">
+          Don't have an account?
+          <a href="#" onclick="switchTab('register')">Register here</a>
+        </p>
+      </form>
+
+      <!-- ===== REGISTER FORM ===== -->
+      <form
+        id="register-form"
+        action="/register"
+        method="POST"
+        class="auth-form"
+      >
+        <div class="form-row">
+          <div class="form-group">
+            <label for="first-name">First Name</label>
+            <input
+              type="text"
+              id="first-name"
+              name="first_name"
+              placeholder="John"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label for="last-name">Last Name</label>
+            <input
+              type="text"
+              id="last-name"
+              name="last_name"
+              placeholder="Doe"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-email">Email Address</label>
+          <input
+            type="email"
+            id="reg-email"
+            name="email"
+            placeholder="john@example.com"
+            required
+            autocomplete="email"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="reg-username">Username</label>
+          <input
+            type="text"
+            id="reg-username"
+            name="username"
+            placeholder="Choose a username"
+            required
+            autocomplete="username"
+            minlength="3"
+            maxlength="30"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="reg-password"
+              name="password"
+              placeholder="Min. 8 characters"
+              required
+              autocomplete="new-password"
+              minlength="8"
+              oninput="checkStrength(this.value)"
+            />
+            <button
+              type="button"
+              class="toggle-password"
+              onclick="togglePassword('reg-password', this)"
+            >👁</button>
+          </div>
+          <!-- Password strength bar -->
+          <div class="strength-bar-wrapper">
+            <div class="strength-bar" id="strength-bar"></div>
+          </div>
+          <span class="strength-label" id="strength-label"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-confirm">Confirm Password</label>
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="reg-confirm"
+              name="confirm_password"
+              placeholder="Re-enter password"
+              required
+              autocomplete="new-password"
+            />
+            <button
+              type="button"
+              class="toggle-password"
+              onclick="togglePassword('reg-confirm', this)"
+            >👁</button>
+          </div>
+          <span class="field-error" id="confirm-error"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" onclick="return validateRegister()">
+          Create Account
+        </button>
+
+        <p class="switch-hint">
+          Already have an account?
+          <a href="#" onclick="switchTab('login')">Login here</a>
+        </p>
+      </form>
+
+    </div>
+  </div>
+
+  <script>
+    /* ---- Tab switching ---- */
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', (i === 0) === (tab === 'login'));
+      });
+      document.getElementById('login-form').classList.toggle('active', tab === 'login');
+      document.getElementById('register-form').classList.toggle('active', tab === 'register');
+    }
+
+    /* ---- Password visibility toggle ---- */
+    function togglePassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      input.type = input.type === 'password' ? 'text' : 'password';
+      btn.textContent = input.type === 'password' ? '👁' : '🙈';
+    }
+
+    /* ---- Password strength checker ---- */
+    function checkStrength(value) {
+      const bar   = document.getElementById('strength-bar');
+      const label = document.getElementById('strength-label');
+      let score = 0;
+      if (value.length >= 8)              score++;
+      if (/[A-Z]/.test(value))            score++;
+      if (/[0-9]/.test(value))            score++;
+      if (/[^A-Za-z0-9]/.test(value))     score++;
+
+      const levels = [
+        { width: '0%',   color: '',        text: '' },
+        { width: '25%',  color: '#ef4444', text: 'Weak' },
+        { width: '50%',  color: '#f97316', text: 'Fair' },
+        { width: '75%',  color: '#eab308', text: 'Good' },
+        { width: '100%', color: '#22c55e', text: 'Strong' },
+      ];
+
+      bar.style.width       = levels[score].width;
+      bar.style.background  = levels[score].color;
+      label.textContent     = levels[score].text;
+      label.style.color     = levels[score].color;
+    }
+
+    /* ---- Register validation ---- */
+    function validateRegister() {
+      const pass    = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+      const errEl   = document.getElementById('confirm-error');
+
+      if (pass !== confirm) {
+        errEl.textContent = '⚠ Passwords do not match.';
+        return false;
+      }
+      errEl.textContent = '';
+      return true;
+    }
+
+    /* ---- Auto-show register tab if server sent a reg error ---- */
+    {% if active_tab == 'register' %}
+      switchTab('register');
+    {% endif %}
+  </script>
+
+</body>
+</html>
